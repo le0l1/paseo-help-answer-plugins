@@ -145,3 +145,50 @@ export function buildModelOptions(
   }
   return { value: matchedValue, options, selectableCount: selectable.length };
 }
+
+const POPOVER_MIN_WIDTH = 220;
+const POPOVER_MAX_WIDTH = 380;
+const POPOVER_MAX_HEIGHT = 320;
+const POPOVER_MIN_HEIGHT = 120;
+const POPOVER_GAP = 6;
+const WINDOW_MARGIN = 12;
+
+export interface TriggerAnchor {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface PopoverPlacement {
+  readonly left: number;
+  readonly top?: number;
+  readonly bottom?: number;
+  readonly minWidth: number;
+  readonly maxWidth: number;
+  readonly maxHeight: number;
+}
+
+export function popoverPlacement(
+  anchor: TriggerAnchor,
+  measuredWidth: number | null,
+  windowWidth: number,
+  windowHeight: number,
+): PopoverPlacement {
+  const maxWidth = Math.min(POPOVER_MAX_WIDTH, Math.max(160, windowWidth - WINDOW_MARGIN * 2));
+  const minWidth = Math.min(maxWidth, Math.max(POPOVER_MIN_WIDTH, anchor.width));
+  const width = Math.min(maxWidth, Math.max(minWidth, measuredWidth ?? minWidth));
+  const idealLeft = anchor.x + anchor.width - width;
+  const left = Math.max(WINDOW_MARGIN, Math.min(idealLeft, windowWidth - width - WINDOW_MARGIN));
+  const spaceBelow = windowHeight - (anchor.y + anchor.height + POPOVER_GAP) - WINDOW_MARGIN;
+  const spaceAbove = anchor.y - POPOVER_GAP - WINDOW_MARGIN;
+  const openAbove = spaceBelow < 200 && spaceAbove > spaceBelow;
+  const availableHeight = openAbove ? spaceAbove : spaceBelow;
+  const maxHeight = Math.max(POPOVER_MIN_HEIGHT, Math.min(POPOVER_MAX_HEIGHT, Math.floor(availableHeight)));
+  if (openAbove) {
+    const bottom = Math.max(WINDOW_MARGIN, Math.floor(windowHeight - anchor.y + POPOVER_GAP));
+    return { left, bottom, minWidth, maxWidth, maxHeight };
+  }
+  const top = Math.max(WINDOW_MARGIN, Math.floor(anchor.y + anchor.height + POPOVER_GAP));
+  return { left, top, minWidth, maxWidth, maxHeight };
+}

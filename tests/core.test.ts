@@ -14,6 +14,7 @@ import {
   buildProviderOptions,
   formatModelOverride,
   parseModelOverride,
+  popoverPlacement,
 } from "../client/model-picker";
 
 const settings = preferences.schema.parse({});
@@ -226,6 +227,21 @@ describe("metadata model selection", () => {
     expect(missing.options.at(-1)).toEqual({ label: "removed/model (unavailable)", value: "removed/model" });
     const loading = buildModelOptions([], "vendor-a/flash", labels, true);
     expect(loading.options.at(-1)).toEqual({ label: "vendor-a/flash (loading…)", value: "vendor-a/flash" });
+  });
+  it("caps dropdown popover height and flips above the trigger when bottom space is tight", () => {
+    const below = popoverPlacement({ x: 500, y: 120, width: 200, height: 34 }, 260, 900, 800);
+    expect(below.top).toBe(160);
+    expect(below.bottom).toBeUndefined();
+    expect(below.maxHeight).toBe(320);
+
+    const above = popoverPlacement({ x: 500, y: 680, width: 200, height: 34 }, 260, 900, 800);
+    expect(above.top).toBeUndefined();
+    expect(above.bottom).toBe(126);
+    expect(above.maxHeight).toBe(320);
+
+    const shortWindow = popoverPlacement({ x: 500, y: 100, width: 200, height: 34 }, 260, 900, 320);
+    expect(shortWindow.maxHeight).toBeLessThanOrEqual(170);
+    expect(shortWindow.maxHeight).toBeGreaterThanOrEqual(120);
   });
 });
 

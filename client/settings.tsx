@@ -15,8 +15,9 @@ import {
   type ProviderModelEntry,
   type ProviderOptionEntry,
 } from "./model-picker";
+import { ScrollableSelect } from "./scrollable-select";
 
-export function ReplySettings({ theme }: PluginSurfaceProps) {
+export function ReplySettings({ theme, layout }: PluginSurfaceProps) {
   const paseo = usePaseo();
   const settings = useSettings(preferences);
   const [draft, setDraft] = useState<Preferences | null>(null);
@@ -204,25 +205,29 @@ export function ReplySettings({ theme }: PluginSurfaceProps) {
     </SettingsSection>
     <SettingsSection title={t("model")} info={t("modelInfo")}>
       <SettingsCard>
-        <SettingsSelect
+        <ScrollableSelect
           label={t("modelProvider")}
           hint={providerHint}
           error={providerError}
           value={selectedProvider}
           options={providerOptions}
+          theme={theme}
+          compact={layout.compact}
           onValueChange={(nextProvider) => {
             if (nextProvider === selectedProvider) return;
             change("modelOverride", formatModelOverride(nextProvider, DEFAULT_MODEL));
           }}
         />
         {hasExplicitProvider && (
-          <SettingsSelect
+          <ScrollableSelect
             label={t("modelChoice")}
             hint={modelHint}
             error={modelError}
             value={modelChoice.value}
             options={modelChoice.options}
             disabled={selectedProviderDisabled}
+            theme={theme}
+            compact={layout.compact}
             onValueChange={(nextModel) => {
               change("modelOverride", formatModelOverride(selectedProvider, nextModel));
             }}
