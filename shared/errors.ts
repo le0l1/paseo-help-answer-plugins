@@ -1,6 +1,6 @@
 export const generationErrorCodes = [
   "timeout", "invalidModel", "noModel", "emptyResponse", "invalidResponse",
-  "incomplete", "failed", "settings", "connection",
+  "incomplete", "failed", "settings", "connection", "directory",
 ] as const;
 export type GenerationErrorCode = typeof generationErrorCodes[number];
 

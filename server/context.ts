@@ -55,7 +55,8 @@ export function contextFromEntries(entries: readonly { seq: number; item: unknow
     remaining -= text.length;
     bounded.unshift({ role: recent[i].role, text });
   }
-  const seq = sorted.at(-1)?.seq ?? 0;
+  // Plugin cards update canonical history too; they must not invalidate their own suggestions.
+  const seq = sorted.filter(({ item }) => isMessage(item)).at(-1)?.seq ?? 0;
   const sourceKey = createHash("sha256").update(JSON.stringify({ epoch, seq, messages: bounded })).digest("hex").slice(0, 24);
   return { messages: bounded, sourceKey, anchor: { epoch, seq } };
 }

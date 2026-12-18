@@ -67,6 +67,17 @@ interface BrowserEnv {
   MutationObserver: new (callback: () => void) => { observe(element: unknown, options: object): void; disconnect(): void };
 }
 const browser = globalThis as unknown as BrowserEnv;
+export function legacyLocaleEnvironment(): { serialized: string | null; languages: readonly string[] } {
+  const desktop = globalThis as unknown as {
+    localStorage?: { getItem(key: string): string | null };
+    navigator?: { languages?: readonly string[]; language?: string };
+  };
+  let serialized: string | null = null;
+  try { serialized = desktop.localStorage?.getItem("@paseo:app-settings") ?? null; }
+  catch { /* No browser storage on native clients. */ }
+  return { serialized, languages: desktop.navigator?.languages ??
+    (desktop.navigator?.language ? [desktop.navigator.language] : []) };
+}
 export function hasDesktopDom(): boolean {
   return "document" in globalThis && "HTMLTextAreaElement" in globalThis;
 }

@@ -31,6 +31,9 @@ export function buildPrompt(context: ConversationContext, settings: Preferences,
     additionalInstructions: settings.instructions ? "Additional writing preferences: " + settings.instructions : "",
     previousReplies: previous.length ? "Offer different alternatives from: " + JSON.stringify(previous.map((item) => item.text)) : "",
     conversation: JSON.stringify(context.messages),
+    // Some providers (including Pi) do not forward outputSchema to the model.
+    // Keep the complete contract in the prompt as well as the creation options.
+    outputSchema: JSON.stringify(outputSchema(settings.count)),
   });
 }
 

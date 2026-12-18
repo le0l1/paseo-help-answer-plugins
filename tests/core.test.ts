@@ -7,6 +7,14 @@ import { ReplyStore, fillReply } from "../client/store";
 import { DEFAULT_PROMPT_TEMPLATE, DEFAULT_SYSTEM_PROMPT } from "../shared/prompt";
 import { chinese, english, generationErrorText, resolveUiLocale, translator } from "../client/messages";
 import { legacyPaseoLocale } from "../client/legacy-locale";
+import {
+  AUTO_PROVIDER,
+  DEFAULT_MODEL,
+  buildModelOptions,
+  buildProviderOptions,
+  formatModelOverride,
+  parseModelOverride,
+} from "../client/model-picker";
 
 const settings = preferences.schema.parse({});
 const suggestion = { id: "one", label: "先看交互", text: "先把交互细化一下。" };
@@ -74,6 +82,8 @@ describe("prompt and language preferences", () => {
     expect(prompt).toContain("Write in English.");
     expect(prompt).toContain("Additional writing preferences: Be specific.");
     expect(prompt).toContain(JSON.stringify(context.messages));
+    expect(prompt).toContain('"required":["suggestions"]');
+    expect(prompt).toContain('"maxItems":5');
     expect(prompt).not.toContain("{{languageInstruction}}");
     expect(DEFAULT_PROMPT_TEMPLATE).toContain("{{count}}");
     expect(DEFAULT_SYSTEM_PROMPT).toContain("Never use tools");
@@ -156,6 +166,66 @@ describe("metadata model selection", () => {
   it("validates overrides and ignores disabled providers", () => {
     expect(chooseModels(entries, [], { provider: "claude" }, "codex/big")).toEqual([{ provider: "codex", model: "big" }]);
     expect(() => chooseModels(entries, [], { provider: "claude" }, "disabled/haiku")).toThrow("不可用");
+  });
+  it("parses and formats provider/model selections including multi-slash model ids", () => {
+    expect(parseModelOverride("")).toEqual({ provider: AUTO_PROVIDER, model: DEFAULT_MODEL });
+    expect(parseModelOverride("  codex  ")).toEqual({ provider: "codex", model: DEFAULT_MODEL });
+    expect(parseModelOverride("pi/vendor/group/model-a")).toEqual({ provider: "pi", model: "vendor/group/model-a" });
+    expect(parseModelOverride("/invalid")).toEqual({ provider: AUTO_PROVIDER, model: DEFAULT_MODEL });
+    expect(formatModelOverride(AUTO_PROVIDER, "gpt-5.4-mini")).toBe("");
+    expect(formatModelOverride("codex", DEFAULT_MODEL)).toBe("codex");
+    expect(formatModelOverride("pi", "vendor/group/model-a")).toBe("pi/vendor/group/model-a");
+  });
+  it("builds enabled provider options and preserves unavailable or loading saved providers", () => {
+    const labels = {
+      followMetadata: "Follow host metadata",
+      unavailable: (name: string) => `${name} (unavailable)`,
+      loading: (name: string) => `${name} (loading…)`,
+    };
+    const providerList = [
+      { provider: "claude", label: "Claude", enabled: true },
+      { provider: "codex", label: "Codex", enabled: true },
+      { provider: "copilot", label: "Copilot", enabled: false },
+    ];
+    expect(buildProviderOptions(providerList, "codex", labels, false)).toEqual([
+      { label: "Follow host metadata", value: AUTO_PROVIDER },
+      { label: "Claude", value: "claude" },
+      { label: "Codex", value: "codex" },
+    ]);
+    expect(buildProviderOptions(providerList, "copilot", labels, false)).toContainEqual({
+      label: "Copilot (unavailable)",
+      value: "copilot",
+    });
+    expect(buildProviderOptions([], "pi", labels, true)).toContainEqual({
+      label: "pi (loading…)",
+      value: "pi",
+    });
+  });
+  it("builds selectable model options with default label, alias matching, and duplicate disambiguation", () => {
+    const labels = {
+      defaultModel: "Provider default",
+      defaultModelNamed: (name: string) => `Provider default (${name})`,
+      unavailable: (name: string) => `${name} (unavailable)`,
+      loading: (name: string) => `${name} (loading…)`,
+    };
+    const models = [
+      { id: "vendor-a/flash", label: "Flash", isDefault: true, aliases: ["flash-alias"] },
+      { id: "vendor-b/flash", label: "Flash" },
+      { id: "hidden-model", label: "Hidden", isSelectable: false },
+    ];
+    const matchedAlias = buildModelOptions(models, "flash-alias", labels, false);
+    expect(matchedAlias.value).toBe("vendor-a/flash");
+    expect(matchedAlias.selectableCount).toBe(2);
+    expect(matchedAlias.options).toEqual([
+      { label: "Provider default (Flash)", value: DEFAULT_MODEL },
+      { label: "Flash (vendor-a/flash)", value: "vendor-a/flash" },
+      { label: "Flash (vendor-b/flash)", value: "vendor-b/flash" },
+    ]);
+    const missing = buildModelOptions(models, "removed/model", labels, false);
+    expect(missing.value).toBe("removed/model");
+    expect(missing.options.at(-1)).toEqual({ label: "removed/model (unavailable)", value: "removed/model" });
+    const loading = buildModelOptions([], "vendor-a/flash", labels, true);
+    expect(loading.options.at(-1)).toEqual({ label: "vendor-a/flash (loading…)", value: "vendor-a/flash" });
   });
 });
 

@@ -32,7 +32,7 @@ function fixture() {
     { seqEnd: 2, item: { type: "assistant_message", text: "先做桌面版。" } },
   ] }));
   const api = {
-    agents: { ref: () => ({ refresh: async () => ({ agent: target }), timeline: { refetch: timeline } }) },
+    agents: { ref: () => ({ refresh: async () => ({ agent: target }), timeline: { refetch: timeline, append: vi.fn(async () => ({})) } }) },
     workspaces: { create: createWorkspace, ref: refWorkspace },
     config: { get: async () => ({ config: { metadataGeneration: { providers: [{ provider: "codex", model: "gpt-5.4-mini" }] } } }) },
     providers: { waitForReady: async () => ({ entries: [

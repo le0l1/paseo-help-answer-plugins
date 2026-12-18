@@ -1,4 +1,7 @@
 node_modules/
+artifacts/
+upstream-backup/
+UPSTREAM.json
 test-results/
 playwright-report/
 .preview/

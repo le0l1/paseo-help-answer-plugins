@@ -8,6 +8,7 @@ import { resolveModels, modelKey } from "./models";
 import { buildPrompt, outputSchema, parseSuggestions } from "./prompt";
 import { DEFAULT_SYSTEM_PROMPT } from "../shared/prompt";
 import { GenerationError } from "../shared/errors";
+import { runPiPrediction } from "./pi-prediction";
 
 interface Job { controller: AbortController; promise: Promise<SuggestionBatch> }
 const abortReasons = new WeakMap<AbortSignal, Error>();
@@ -21,6 +22,7 @@ function checkSignal(signal: AbortSignal): void { if (signal.aborted) throw abor
 export interface GeneratorOptions {
   settings(): Promise<Preferences>;
   log?(message: string): void;
+  predictPi?: typeof runPiPrediction;
 }
 
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
@@ -111,11 +113,19 @@ export class SuggestionGenerator {
       publish({ ...emptyBatch(agentId), sourceKey: context.sourceKey, anchor: context.anchor, phase: "generating" });
       const candidates = await abortable(resolveModels(paseo, agent, settings), signal);
       // The workspace belongs to the user. Only helper agents are ours to archive.
-      const workspace = paseo.workspaces.ref(agent.workspaceId);
       let lastError: unknown;
       for (const candidate of candidates) {
         checkSignal(signal);
         try {
+          if (candidate.provider === "pi") {
+            const text = await (this.options.predictPi ?? runPiPrediction)(candidate,
+              buildPrompt(context, settings, force ? previous.suggestions : []), signal);
+            checkSignal(signal);
+            const suggestions = parseSuggestions(text, context.sourceKey, settings.count);
+            return publish({ agentId, phase: "ready", sourceKey: context.sourceKey, anchor: context.anchor,
+              suggestions, model: modelKey(candidate), generatedAt: Date.now(), error: null, errorCode: null });
+          }
+          const workspace = paseo.workspaces.ref(agent.workspaceId);
           const remainingMs = Math.max(1000, settings.timeoutSeconds * 1000);
           // Public SDK creation does not expose the daemon's internal flag.
           // A no-prompt controller never runs a turn; its children use Paseo's

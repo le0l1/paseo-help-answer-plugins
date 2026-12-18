@@ -1,3 +1,4 @@
+import { legacyLocaleEnvironment } from "./web";
 // Paseo 0.12 stores the desktop app language here but has no plugin i18n API.
 // Read only that preference; never modify the host's settings.
 export function legacyPaseoLocale(serialized: string | null, languages: readonly string[]): string {
@@ -17,15 +18,8 @@ export function legacyPaseoLocale(serialized: string | null, languages: readonly
 }
 
 export function readLegacyPaseoLocale(): string {
-  const desktop = globalThis as unknown as {
-    localStorage?: { getItem(key: string): string | null };
-    navigator?: { languages?: readonly string[]; language?: string };
-  };
-  let serialized: string | null = null;
-  try { serialized = desktop.localStorage?.getItem("@paseo:app-settings") ?? null; }
-  catch { /* Storage may be unavailable in a restricted browser context. */ }
-  return legacyPaseoLocale(serialized, desktop.navigator?.languages ??
-    (desktop.navigator?.language ? [desktop.navigator.language] : []));
+  const { serialized, languages } = legacyLocaleEnvironment();
+  return legacyPaseoLocale(serialized, languages);
 }
 
 export function subscribeLegacyPaseoLocale(listener: () => void): () => void {

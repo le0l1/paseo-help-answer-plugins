@@ -1,6 +1,7 @@
 import type { PaseoApi, PaseoAgent, PaseoProviderSnapshotResult } from "./types";
 import type { Preferences } from "../shared/contracts";
 import { GenerationError } from "../shared/errors";
+import { tmpdir } from "node:os";
 
 export interface ModelSelection {
   provider: string;
@@ -59,12 +60,14 @@ export function chooseModels(
 }
 
 export async function resolveModels(paseo: PaseoApi, agent: PaseoAgent, settings: Preferences): Promise<ModelSelection[]> {
+  const override = settings.modelOverride.trim();
+  const isPiOverride = override === "pi" || override.startsWith("pi/");
   const [{ config }, snapshot] = await Promise.all([
     paseo.config.get(),
-    paseo.providers.waitForReady({ cwd: agent.cwd, timeoutMs: 8000 }),
+    paseo.providers.waitForReady({ cwd: isPiOverride ? tmpdir() : agent.cwd, timeoutMs: 8000 }),
   ]);
   return chooseModels(snapshot.entries, config.metadataGeneration?.providers ?? [], {
     provider: agent.provider, ...(agent.model ? { model: agent.model } : {}),
     ...(agent.thinkingOptionId ? { thinkingOptionId: agent.thinkingOptionId } : {}),
-  }, settings.modelOverride);
+  }, override);
 }

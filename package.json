@@ -1,7 +1,7 @@
 {
   "name": "help-answer",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.2.0-mobile.4",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
@@ -16,23 +16,26 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/core.test.ts tests/generator.test.ts",
+    "test": "vitest run --exclude \"artifacts/**\" --exclude \"upstream-backup/**\" tests/core.test.ts tests/generator.test.ts tests/mobile.test.ts tests/composer-fill.test.ts tests/pi-prediction.test.ts",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "preview": "node tests/serve.mjs",
     "verify:install": "node scripts/clean-install-smoke.mjs",
-    "verify:live": "node scripts/live-smoke.mjs"
+    "verify:live": "node scripts/live-smoke.mjs",
+    "check:bundles": "node tests/check-bundles.mjs"
   },
   "devDependencies": {
-    "@getpaseo/client": "0.12.0",
-    "@getpaseo/plugin": "0.12.0",
-    "@getpaseo/protocol": "0.12.0",
+    "@getpaseo/client": "^0.15.0",
+    "@getpaseo/plugin": "^0.15.0",
+    "@getpaseo/protocol": "^0.15.0",
     "@playwright/test": "^1.64.1",
     "@tanstack/react-query": "^5.90.11",
     "@types/node": "^22.20.5",
     "@types/react": "~19.2.0",
     "esbuild": "^0.28.2",
     "react": "19.1.0",
+    "react-dom": "^19.1.0",
     "react-native": "0.81.5",
+    "react-native-web": "^0.21.2",
     "typescript": "^5.9.3",
     "vitest": "^5.0.5",
     "zod": "^4.4.3"
